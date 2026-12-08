@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agendamento — PetCare</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .agendamentos-list {
+      margin-top: 32px;
+    }
+
+    .agendamento-item {
+      background: var(--bg-white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .agendamento-info strong {
+      display: block;
+      font-size: 15px;
+    }
+
+    .agendamento-info span {
+      font-size: 13px;
+      color: var(--text-light);
+    }
+
+    .agendamento-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-delete {
+      background: #FEE2E2;
+      color: #DC2626;
+      border: none;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <section class="page-hero">
+    <div class="container">
+      <h1>Agendamento</h1>
+      <p class="subtitle">Agende o serviço ideal para o seu pet.</p>
+    </div>
+  </section>
+
+  <section class="scheduling">
+    <div class="container">
+      <div class="scheduling-grid">
+
+        <!-- FORMULÁRIO -->
+        <div>
+          <h2 class="mt-8">Novo Agendamento</h2>
+          <p class="subtitle" style="margin-bottom:24px;">Preencha os dados abaixo.</p>
+          <form id="scheduling-form">
+            <div class="form-group">
+              <input type="text" id="tutor-name" placeholder="Nome do tutor" required>
+            </div>
+            <div class="form-group">
+              <input type="text" id="pet-name" placeholder="Nome do pet" required>
+            </div>
+            <div class="form-group">
+              <select id="service">
+                <option value="">Selecione o serviço</option>
+                <option>Banho e Tosa</option>
+                <option>Consulta Veterinária</option>
+                <option>Hotel para Pets</option>
+                <option>Vacinação</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <input type="date" id="date" required>
+            </div>
+            <div class="form-group">
+              <input type="time" id="time" required>
+            </div>
+            <button type="submit" class="btn orange" style="width:100%;">📅 Confirmar Agendamento</button>
+          </form>
+        </div>
+
+        <!-- LISTA -->
+        <div>
+          <h2 class="mt-8">Meus Agendamentos</h2>
+          <p class="subtitle" style="margin-bottom:24px;">Seus agendamentos salvos.</p>
+          <div class="agendamentos-list" id="agendamentos-list">
+            <p style="color:var(--text-light);">Nenhum agendamento ainda.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <script src="js/storage.js"></script>
+  <!-- api.js: o unico lugar que conversa com o back end (aqui: GET, POST e DELETE /api/agendamentos) -->
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script>
+    // Calendario comeca HOJE: nao deixa escolher data passada (o back end tambem barra: @FutureOrPresent -> 400)
+    document.getElementById('date').min = new Date().toLocaleDateString('sv-SE');
+    // Quem esta logado? O login do site guarda o "usuarioLogado" (nome, role e o cracha/token)
+    function usuarioAtual() {
+      return JSON.parse(localStorage.getItem('usuarioLogado') || 'null');
+    }
+
+    // O banco devolve a data "2026-12-10" e a hora "14:30:00"; na tela: "10/12/2026" e "14:30"
+    function formatarData(data) {
+      return data.split('-').reverse().join('/');
+    }
+    function formatarHora(hora) {
+      return hora.substring(0, 5);
+    }
+
+    // LISTA (GET /api/agendamentos): a portaria so mostra a lista ao ADMIN.
+    // Para os outros (visitante, comprador, vendedor), uma frase no lugar da lista.
+    async function renderList() {
+      const el = document.getElementById('agendamentos-list');
+      const usuario = usuarioAtual();
+
+      if (!usuario || usuario.role !== 'ADMIN') {
+        el.innerHTML = '<p style="color:var(--text-light);">Seu agendamento fica registrado com a loja. A lista completa aparece só para o administrador.</p>';
+        return;
+      }
+
+      try {
+        const list = await Api.listarAgendamentos();
+        if (!list.length) {
+          el.innerHTML = '<p style="color:var(--text-light);">Nenhum agendamento ainda.</p>';
+          return;
+        }
+        el.innerHTML = list.map(a => `
+        <div class="agendamento-item">
+          <div class="agendamento-info">
+            <strong>${a.pet} — ${a.servico}</strong>
+            <span>${a.tutor} · ${formatarData(a.data)} às ${formatarHora(a.hora)}</span>
+          </div>
+          <div class="agendamento-actions">
+            <button class="btn-delete" onclick="deleteItem(${a.id})">🗑️ Excluir</button>
+          </div>
+        </div>
+      `).join('');
+      } catch (e) {
+        el.innerHTML = '<p style="color:var(--text-light);">Não foi possível buscar os agendamentos (' + e.message + ').</p>';
+      }
+    }
+
+    // EXCLUIR (DELETE /api/agendamentos/{id}): so o ADMIN chega a ver o botao
+    async function deleteItem(id) {
+      if (!confirm('Excluir este agendamento?')) return;
+      try {
+        await Api.apagarAgendamento(id);
+        await renderList();
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    // AGENDAR (POST /api/agendamentos): precisa estar LOGADO (qualquer conta do site)
+    document.getElementById('scheduling-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const usuario = usuarioAtual();
+      if (!usuario || !usuario.token) {
+        alert('Para agendar, entre na sua conta.');
+        window.location.href = 'auth/login.html';
+        return;
+      }
+
+      const item = {
+        tutor: document.getElementById('tutor-name').value,
+        pet: document.getElementById('pet-name').value,
+        servico: document.getElementById('service').value,
+        data: document.getElementById('date').value,
+        hora: document.getElementById('time').value,
+      };
+      if (!item.servico) return alert('Selecione um serviço.');
+
+      try {
+        await Api.criarAgendamento(item);   // o back end grava no banco (201)
+        alert('Agendamento salvo com sucesso!');
+        e.target.reset();
+        await renderList();
+      } catch (erro) {
+        // 409 = horario ja ocupado para este servico; 400 = dado errado (ex.: data no passado)
+        alert(erro.message);
+      }
+    });
+
+    renderList();
+  </script>
+</body>
+
+</html>

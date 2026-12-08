@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carrinho de Compras — PetCare</title>
+
+    <!-- CSS global do projeto: cores, botões, header, footer — compartilhado por todas as páginas -->
+    <link rel="stylesheet" href="../css/styles.css">
+
+    <!-- CSS específico do carrinho — Oswaldo. "../" sobe da checkout/ para a raiz -->
+    <link rel="stylesheet" href="../css/carrinho.css">
+</head>
+<body>
+
+    <!-- Header injetado automaticamente pelo main.js -->
+
+    <!-- Banner com breadcrumb e contador de produtos (atualizado via JS) -->
+    <section class="page-hero">
+        <div class="container">
+            <p class="breadcrumb">
+                <a href="../index.html">Início</a> / Carrinho
+            </p>
+            <h1>🛒 Carrinho de Compras</h1>
+            <p id="contador-produtos">Carregando...</p>
+        </div>
+    </section>
+
+    <!-- Div vazia — o JavaScript monta todo o conteúdo aqui dinamicamente -->
+    <main>
+        <div class="container">
+            <div id="conteudo-carrinho"></div>
+        </div>
+    </main>
+
+    <!-- Footer (rodapé) injetado automaticamente pelo main.js -->
+
+    <!-- Ordem obrigatória (os scripts precisam ser carregados nessa sequência exata):
+          storage.js → main.js → nosso código -->
+    <script src="../js/storage.js"></script>
+    <script src="../js/main.js"></script>
+
+    <script>
+
+        /* ── BLOCO 1 — INICIALIZAÇÃO
+           1. Aguarda a página carregar completamente (HTML, scripts e imagens)
+           2. Garante que storage.js e main.js já estão prontos
+           3. Chama a função principal renderizarCarrinho() para iniciar tudo */
+        
+        window.addEventListener('load', function () { // addEventListener: registra escuta — executa a função quando o evento 'load' disparar (página totalmente carregada)
+            renderizarCarrinho();
+        });
+
+
+        /* ── BLOCO 2 — RENDERIZAÇÃO PRINCIPAL
+           1. Lê os produtos do localStorage
+           2. Atualiza o contador no banner (0, 1, ou N produtos)
+           3. Se vazio → exibe mensagem e encerra com return
+           4. Calcula subtotal, frete e total
+           5. Monta o HTML com a lista de produtos e o resumo do pedido
+           6. Insere tudo na div vazia via innerHTML */
+        
+           function renderizarCarrinho() {
+
+            const carrinho = Storage.getList('petcare_carrinho'); // getList: lê o array de produtos do localStorage — retorna [] se vazio, nunca null
+            const conteudo = document.getElementById('conteudo-carrinho'); // getElementById: busca o elemento HTML pelo id e retorna referência para modificá-lo
+            const contador = document.getElementById('contador-produtos'); // busca o parágrafo do banner pelo id para atualizar o texto com a quantidade de produtos
+
+            // if/else if/else: testa condições em sequência — só o primeiro verdadeiro executa (no carrinho serve para escrever a quantidade correta de produtos: 0, 1, 2...)
+            
+            if (carrinho.length === 0) {
+                contador.textContent = 'Seu carrinho está vazio'; // textContent: substitui o texto do elemento (não interpreta HTML)
+            } else if (carrinho.length === 1) {
+                contador.textContent = '1 produto no seu carrinho';
+            } else {
+                contador.textContent = `${carrinho.length} produtos no seu carrinho`; // template literal: crases com ${} permitem inserir variáveis no texto
+            }
+
+            if (carrinho.length === 0) {
+                conteudo.innerHTML = ` // innerHTML: insere HTML dentro do elemento — o navegador processa e exibe na tela
+                    <div class="card carrinho-vazio">
+                        <div class="icone-vazio">🛒</div>
+                        <h2 class="vazio-titulo">Seu carrinho está vazio</h2>
+                        <p class="vazio-texto">Adicione produtos para começar suas compras</p>
+                        <a href="../produtos/produtos.html" class="btn btn-primary btn-primary-centered">Ver Produtos</a>
+                    </div>`;
+                return; // return: encerra a função aqui — o código abaixo não executa
+            }
+
+            const subtotal = calcularSubtotal(carrinho); // calcula valores (valor × quantidade de cada produto, sem o frete)
+            const frete    = subtotal >= 200 ? 0 : 15.90; // operador ternário: condição ? valor_se_verdadeiro : valor_se_falso
+            const total    = subtotal + frete;
+
+            let html = '<div class="carrinho-grid">'; // let: variável cujo valor vai mudar (+=) — const não permitiria reatribuição
+
+            html += '<div>';
+            html += '<div class="cabecalho-produtos">';
+            html += `<h2 class="titulo-secao">Produtos (${carrinho.length})</h2>`;
+            html += '<button class="btn-limpar" onclick="limparCarrinho()">🗑️ Limpar carrinho</button>';
+            html += '</div>';
+
+            carrinho.forEach(produto => { // forEach: percorre cada item do array e executa a função — "produto =>" é a arrow function (forma moderna de function)
+                html += montarHtmlProduto(produto);
+            });
+
+            html += '</div>';
+
+            html += '<div><div class="resumo-card">';
+            html += '<h2 class="resumo-titulo">Resumo do Pedido</h2>';
+
+            html += `<div class="resumo-linha">
+                        <span>Subtotal</span>
+                        <span class="valor-destaque">R$ ${subtotal.toFixed(2)}</span> <!-- toFixed(2): formata com exatamente 2 casas decimais ex: 89.9 → "89.90" -->
+                     </div>`;
+
+            html += '<div class="resumo-linha"><span>Frete</span>';
+            html += frete === 0
+                ? '<span class="frete-gratis">GRÁTIS</span>'
+                : `<span class="valor-destaque">R$ ${frete.toFixed(2)}</span>`;
+            html += '</div>';
+
+            if (subtotal < 200) {
+                const faltam = (200 - subtotal).toFixed(2);
+                html += `<div class="alerta-frete">
+                            💡 Faltam <strong>R$ ${faltam}</strong> para frete grátis!
+                         </div>`;
+            }
+
+            html += `<div class="resumo-linha-total">
+                        <span class="resumo-total-label">Total</span>
+                        <span class="resumo-total-valor">R$ ${total.toFixed(2)}</span>
+                     </div>`;
+
+            html += '<a href="checkout.html" class="btn btn-primary">Finalizar Compra</a>';
+            html += '<a href="../produtos/produtos.html" class="btn btn-outline">Continuar Comprando</a>';
+
+            html += '</div></div></div>';
+
+            conteudo.innerHTML = html; // innerHTML: insere todo o HTML montado na div vazia — o navegador desenha os produtos na tela
+        }
+
+
+        /* ── FUNÇÃO AUXILIAR — resolveImg(src)
+           Adiciona "../" no caminho das imagens pois o arquivo está dentro de checkout/ */
+        function resolveImg(src) {
+            if (!src) return '../images/produto1.png';
+            if (src.startsWith('http') || src.startsWith('../') || src.startsWith('/')) return src; // startsWith: verifica se a string começa com determinado texto
+            return '../' + src;
+        }
+
+
+        /* ── BLOCO 3 — MONTAR HTML DO PRODUTO
+           1. Recebe os dados de um produto: { id, nome, preco, img, qtd }
+           2. Calcula o subtotal individual: preço × quantidade
+           3. Monta o HTML do card com imagem, nome, preço, botões + e −
+           4. Retorna o HTML pronto para o Bloco 2 adicionar na tela */
+        function montarHtmlProduto(produto) {
+            const subtotalProduto = produto.preco * produto.qtd; // const: variável cujo valor não vai mudar
+
+            return `
+                <div class="card">
+                    <div class="produto-item">
+                        <img src="${resolveImg(produto.img)}" alt="${produto.nome}" class="produto-img">
+                        <div class="produto-info">
+                            <h3 class="produto-nome">${produto.nome}</h3>
+                            <p class="produto-preco">R$ ${produto.preco.toFixed(2)}</p>
+                            <div class="qtd-controls">
+                                <span>Quantidade:</span>
+                                <div class="qtd-box">
+                                    <button class="btn-qtd"
+                                            onclick="alterarQuantidade(${produto.id}, -1)"
+                                            ${produto.qtd <= 1 ? 'disabled' : ''}>−</button> <!-- ternário: se qtd=1 insere 'disabled' (botão bloqueado), senão insere '' (nada) -->
+                                    <span class="qtd-valor">${produto.qtd}</span>
+                                    <button class="btn-qtd"
+                                            onclick="alterarQuantidade(${produto.id}, 1)">+</button>
+                                </div>
+                                <span class="subtotal-item">
+                                    Subtotal: <span class="valor-destaque">R$ ${subtotalProduto.toFixed(2)}</span>
+                                </span>
+                            </div>
+                        </div>
+                        <button class="btn-remover"
+                                onclick="removerProduto(${produto.id})"
+                                title="Remover produto">×</button>
+                    </div>
+                </div>`;
+        }
+
+
+        /* ── BLOCO 4 — CALCULAR SUBTOTAL
+           1. Percorre todos os produtos do carrinho com reduce()
+           2. Multiplica preço × quantidade de cada produto
+           3. Acumula os resultados começando do zero
+           4. Retorna o valor total sem o frete */
+        function calcularSubtotal(carrinho) {
+            return carrinho.reduce( // reduce: percorre o array acumulando um resultado — começa do valor inicial 0
+                (acumulador, item) => acumulador + (item.preco * item.qtd), // arrow function: forma moderna de escrever function(acumulador, item)
+                0
+            );
+        }
+
+
+        /* ── BLOCO 5 — ALTERAR QUANTIDADE
+           delta = +1 para aumentar ou -1 para diminuir.
+           1. Encontra o produto pelo id no localStorage
+           2. Calcula a nova quantidade — Math.max(1) garante mínimo de 1
+           3. Salva a nova quantidade no localStorage
+           4. Chama renderizarCarrinho() para redesenhar a tela atualizada */
+        function alterarQuantidade(idProduto, delta) {
+            const item = Storage.findInList('petcare_carrinho', idProduto); // findInList: busca um item no array pelo id — retorna o objeto ou null
+            if (!item) return;
+            const novaQtd = Math.max(1, item.qtd + delta); // Math.max: retorna o maior entre dois valores — garante mínimo de 1
+            Storage.updateInList('petcare_carrinho', idProduto, { qtd: novaQtd }); // updateInList: atualiza um item no array pelo id
+            renderizarCarrinho();
+        }
+
+
+        /* ── BLOCO 6 — REMOVER PRODUTO
+           1. confirm() abre caixa OK/Cancelar — evita remoção acidental
+           2. Remove o produto específico do localStorage pelo id
+           3. Redesenha a tela sem o produto removido
+           4. Exibe notificação verde "Produto removido do carrinho" */
+        function removerProduto(idProduto) {
+            if (confirm('Deseja realmente remover este produto do carrinho?')) { // confirm: abre caixa OK/Cancelar — retorna true se OK, false se Cancelar
+                Storage.removeFromList('petcare_carrinho', idProduto); // removeFromList: remove um item específico do array pelo id
+                renderizarCarrinho();
+                mostrarToast('Produto removido do carrinho', 'success'); // mostrarToast: exibe notificação verde no topo — função do main.js
+            }
+        }
+
+
+        /* ── BLOCO 7 — LIMPAR CARRINHO
+           1. confirm() abre caixa OK/Cancelar — evita limpar por acidente
+           2. Apaga a chave inteira do localStorage de uma só vez
+           3. Redesenha a tela mostrando o estado de carrinho vazio
+           4. Exibe notificação verde "Carrinho limpo com sucesso" */
+        function limparCarrinho() {
+            if (confirm('Deseja realmente limpar todo o carrinho?')) { // confirm: caixa de confirmação antes de apagar tudo
+                Storage.remove('petcare_carrinho'); // remove: apaga a chave inteira do localStorage de uma só vez
+                renderizarCarrinho();
+                mostrarToast('Carrinho limpo com sucesso', 'success');
+            }
+        }
+
+    </script>
+</body>
+</html>

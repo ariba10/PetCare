@@ -1,0 +1,371 @@
+/* ============================================================
+   PetCare — css/carrinho.css
+   Estilos específicos da página do carrinho de compras.
+   Carregado DEPOIS de css/styles.css — pode sobrescrever estilos
+   globais quando necessário para este contexto.
+   Paleta: var(--blue) #3B82F6 | var(--green) #4ADE80
+   ============================================================ */
+
+
+/* ── LAYOUT DA PÁGINA ──────────────────────────────────────────
+   Define a área principal de conteúdo (área entre o banner e o rodapé,
+   onde os produtos aparecem): cor de fundo, espaçamento vertical e
+   altura mínima para empurrar o footer para baixo.
+   ─────────────────────────────────────────────────────────── */
+main {
+    background: var(--gray-50);  /* cor de fundo: cinza clarinho — área entre o banner e o rodapé */
+    padding: 48px 0;             /* espaçamento de 48px em cima e embaixo, 0 nas laterais */
+    min-height: 60vh;            /* altura mínima de 60% da tela — evita o rodapé subir quando o carrinho está vazio */
+}
+
+
+/* ── GRID DO CARRINHO ──────────────────────────────────────────
+   Layout responsivo (se adapta ao tamanho da tela — funciona bem
+   tanto no celular quanto no computador):
+   - Mobile (padrão): coluna única, lista de produtos em cima
+   - Desktop (≥ 1024 px): 2/3 lista de produtos | 1/3 resumo do pedido
+   ─────────────────────────────────────────────────────────── */
+.carrinho-grid { /* classe aplicada no JavaScript — divide a tela em colunas: no mobile fica em 1 coluna, no desktop em 2 colunas (produtos à esquerda, resumo à direita) */
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+}
+/* Se a largura da tela for 1024px ou maior, aplique este estilo. */
+@media (min-width: 1024px) {
+    .carrinho-grid {
+        grid-template-columns: 2fr 1fr;
+    }
+}
+
+
+/* ── CABEÇALHO DA LISTA DE PRODUTOS ───────────────────────────
+   Linha com o título "Produtos (N)" à esquerda e o botão
+   "Limpar carrinho" à direita.
+   ─────────────────────────────────────────────────────────── */
+.cabecalho-produtos {
+    display: flex;                      /* coloca o título e o botão lado a lado na mesma linha */
+    justify-content: space-between;     /* título vai para a esquerda, botão vai para a direita */
+    align-items: center;                /* alinha os dois verticalmente ao centro da linha */
+    margin-bottom: 16px;                /* espaço abaixo do cabeçalho antes da lista de produtos */
+}
+
+/* Título "Produtos (N)" */
+.titulo-secao {
+    font-size: 20px;        /* tamanho médio-grande — hierarquia visual de seção */
+    font-weight: 600;       /* semibold — mais pesado que texto normal, mais leve que título de página */
+    color: var(--gray-900); /* quase preto — máximo contraste sobre o fundo cinza-claro */
+}
+
+/* Botão vermelho discreto para limpar todos os itens */
+.btn-limpar {
+    background: none;               /* remove o fundo padrão do navegador para <button> */
+    border: none;                   /* remove a borda padrão do navegador para <button> */
+    color: #DC2626;                 /* vermelho — sinaliza ação destrutiva */
+    cursor: pointer;                /* muda o cursor para mãozinha ao passar em cima */
+    padding: 8px 16px;              /* aumenta a área clicável além do texto */
+    border-radius: var(--radius-sm); /* cantos levemente arredondados */
+    font-size: 14px;                /* menor que o título — hierarquia secundária */
+    font-family: var(--font);       /* garante a mesma fonte do restante do site */
+}
+
+.btn-limpar:hover {
+    background: #FEE2E2; /* rosa bem claro (red-100) — feedback de hover sem agredir */
+}
+
+
+/* ── CARD DE PRODUTO ───────────────────────────────────────────
+   Override do padding global do .card (24px → 16px) para que
+   os cards de produto fiquem mais compactos dentro do carrinho.
+   ─────────────────────────────────────────────────────────── */
+.card {
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+/* Layout interno do card: imagem à esquerda, infos à direita */
+.produto-item {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+}
+
+/* Imagem quadrada com bordas arredondadas */
+.produto-img {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    flex-shrink: 0;
+}
+
+/* Coluna de texto ocupa o espaço restante */
+.produto-info {
+    flex: 1;
+}
+
+.produto-nome {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--gray-900);
+    margin-bottom: 4px;
+}
+
+/* Preço unitário em azul, em destaque */
+.produto-preco {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--blue);
+    margin-bottom: 12px;
+}
+
+/* São os elementos que permitem o usuário aumentar ou diminuir a quantidade
+   de um produto no carrinho.  */
+   
+/* ── CONTROLES DE QUANTIDADE ───────────────────────────────────
+   Linha com: label "Quantidade:" | caixinha +/- | subtotal do item
+   ─────────────────────────────────────────────────────────── */
+.qtd-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--gray-600);
+    flex-wrap: wrap;
+}
+
+/* Caixinha com borda arredondada que envolve os botões +/- e o número */
+.qtd-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-pill);
+    padding: 4px 8px;
+}
+
+/* Botão circular + ou − */
+.btn-qtd {
+    background: none;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--gray-600);
+    line-height: 1;
+}
+
+.btn-qtd:hover {
+    background: var(--gray-100);
+}
+
+/* Estado desabilitado quando quantidade já é 1 */
+.btn-qtd:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+/* Número de unidades centralizado */
+.qtd-valor {
+    width: 32px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--gray-900);
+}
+
+/* Subtotal do item individual (preço × quantidade) */
+.subtotal-item {
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--gray-600);
+}
+
+
+/* ── BOTÃO REMOVER PRODUTO ─────────────────────────────────────
+   Ícone "×" posicionado à direita do card. Ao passar o mouse
+   fica vermelho para indicar ação destrutiva.
+   ─────────────────────────────────────────────────────────── */
+.btn-remover {
+    background: none;
+    border: none;
+    color: var(--gray-400);
+    cursor: pointer;
+    padding: 8px;
+    font-size: 20px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.btn-remover:hover {
+    background: #FEE2E2;
+    color: #DC2626;
+}
+
+
+/* ── RESUMO DO PEDIDO ──────────────────────────────────────────
+   Card lateral (sticky) com subtotal, frete, total e botões de ação.
+   O top: 80px considera o header fixo de 64px + folga.
+   ─────────────────────────────────────────────────────────── */
+.resumo-card {
+    background: var(--bg-white);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-card);
+    box-shadow: var(--shadow-sm);
+    padding: 24px;
+    position: sticky;
+    top: 80px;
+}
+
+.resumo-titulo {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--gray-900);
+    margin-bottom: 24px;
+}
+
+/* Linha genérica de informação: label à esquerda, valor à direita */
+.resumo-linha {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    color: var(--gray-600);
+    font-size: 15px;
+}
+
+/* Linha do total com separador superior */
+.resumo-linha-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid var(--gray-200);
+    margin-top: 16px;
+}
+
+.resumo-total-label {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--gray-900);
+}
+
+/* Total em verde para indicar valor final positivo */
+.resumo-total-valor {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--green-mid);
+}
+
+/* Aviso em azul claro sobre quanto falta para ganhar frete grátis */
+.alerta-frete {
+    font-size: 12px;
+    color: var(--gray-600);
+    background: var(--blue-light);
+    border: 1px solid #BFDBFE;
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin: 16px 0;
+    line-height: 1.5;
+}
+
+
+/* ── BOTÕES DE AÇÃO DO RESUMO ──────────────────────────────────
+   .btn-primary  → gradiente azul→verde   (Finalizar Compra)
+   .btn-outline  → borda azul, fundo branco (Continuar Comprando)
+   Ambos ficam 100% de largura dentro do resumo.
+   A classe .btn do styles.css continua aplicando: font, cursor, transition.
+   ─────────────────────────────────────────────────────────── */
+.btn-primary,
+.btn-outline {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: var(--radius-pill);
+    font-size: 15px;
+    font-weight: 600;
+    display: block;
+    text-align: center;
+    box-sizing: border-box;
+    margin-top: 12px;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+}
+
+.btn-primary {
+    background: var(--gradient);
+    color: #fff;
+}
+
+.btn-primary:hover {
+    opacity: 0.9;
+}
+
+.btn-outline {
+    background: var(--bg-white);
+    color: var(--blue);
+    border: 2px solid var(--blue);
+}
+
+.btn-outline:hover {
+    background: var(--blue-light);
+}
+
+/* Botão centralizado no estado vazio (largura limitada) */
+.btn-primary-centered {
+    max-width: 300px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+
+/* ── ESTADO VAZIO ──────────────────────────────────────────────
+   Exibido quando o carrinho não tem nenhum item.
+   Mostra ícone grande, mensagem e link para produtos.
+   ─────────────────────────────────────────────────────────── */
+.carrinho-vazio {
+    text-align: center;
+    padding: 64px 16px;
+}
+
+/* Círculo cinza com o emoji de carrinho */
+.icone-vazio {
+    width: 96px;
+    height: 96px;
+    background: var(--gray-100);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 24px;
+    font-size: 48px;
+}
+
+.vazio-titulo {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--gray-900);
+    margin-bottom: 8px;
+}
+
+.vazio-texto {
+    color: var(--gray-600);
+    margin-bottom: 24px;
+}
+
+
+/* ── UTILITÁRIOS DO CARRINHO ───────────────────────────────────
+   Classes reutilizadas em vários pontos da página.
+   ─────────────────────────────────────────────────────────── */
+
+/* Valor em negrito (subtotais individuais e de linha) */
+.valor-destaque {
+    font-weight: 600;       /* semibold — destaca o número sem usar cor */
+    color: var(--gray-900); /* quase preto — máximo contraste */
+}
+
+/* Texto verde para indicar frete grátis */
+.frete-gratis {
+    color: var(--green-mid); /* verde — reforço visual positivo para o usuário */
+    font-weight: 600;        /* semibold — destaca o "Grátis" na linha do frete */
+}
